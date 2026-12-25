@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siparişim360 demo</title>
+<meta name="claude:search" content="Siparişim360 için çalışan demo: müşteri telefonundan QR sipariş, garson onayı, mutfak ekranı ve temsili kartla masadan ödeme. Ekranlar birbirine bağlıdır, sahte kart üretilir ve gerçek çekim yapılmaz. Sade beyaz arayüzlü, üç panelli restoran sipariş sistemi, QR menü ve adisyon prototipi.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f7,#0f1013);--card:light-dark(#fff,#17191d);--ink:light-dark(#17181c,#f1f2f4);--mut:light-dark(#646872,#a3a8b3);--line:light-dark(#e3e4e8,#2b2e35);--soft:light-dark(#f1f1f3,#22252b);--pri:light-dark(#17181c,#f1f2f4);--prt:light-dark(#fff,#17181c);--acc:#9b2335;--act:light-dark(#9b2335,#f29aa5);--wb:light-dark(#fdf3dc,#3a2f14);--wt:light-dark(#7a5200,#f3cf7a);--gb:light-dark(#e6f3ec,#173326);--gt:light-dark(#1c6b45,#86d3ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.25;font-weight:600;letter-spacing:-.01em}b{font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:500;cursor:pointer;background:var(--card);color:var(--ink);transition:background .15s,border-color .15s}
+button:hover{background:var(--soft)}button.go{background:var(--pri);border-color:var(--pri);color:var(--prt)}button.pay{background:var(--acc);border-color:var(--acc);color:#fff}button.go:hover,button.pay:hover{opacity:.9}button.w{width:100%}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);width:100%;font-size:16px}
+small{font-size:13px;color:var(--mut)}.row{display:flex;gap:12px;align-items:center;justify-content:space-between}.row>.g{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px max(16px,3vw) 0}
+.top{max-width:1280px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:20px}h1 span{font-size:13px;font-weight:500;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px;letter-spacing:0}
+.acts{display:flex;gap:8px}
+nav{max-width:1280px;margin:10px auto 0;display:flex;gap:22px}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;background:none;color:var(--mut)}nav button:hover{background:none;color:var(--ink)}
+nav button[aria-pressed=true]{color:var(--ink);border-color:var(--act)}
+nav b{background:var(--soft);color:var(--ink);border-radius:6px;padding:1px 6px;font-size:13px;margin-left:6px}nav b:empty{display:none}
+#cap{max-width:1280px;margin:auto;padding:14px 16px 0;color:var(--mut);min-height:36px}#cap.on{color:var(--ink);font-weight:500}
+</style>
+<header><div class="top"><div><h1>Siparişim360 <span>Demo</span></h1><small id="sync">Örnek restoran ve menü. Gerçek ödeme alınmaz.</small></div>
+<div class="acts"><button id="play" class="go">Demoyu oynat</button><button id="reset">Sıfırla</button></div></div>
+<nav aria-label="Ekranlar"><button data-view="hepsi">Hepsi</button><button data-view="musteri">Müşteri</button><button data-view="garson">Garson<b id="bg"></b></button><button data-view="mutfak">Mutfak<b id="bm"></b></button></nav></header>
+<div id="cap" role="status">Bütün akışı izlemek için Demoyu oynat, ya da ekranları kendin kullan.</div>
+
+<style>
+main{max-width:1280px;margin:auto;padding:14px 16px 30px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}
+main>section{display:none}main[data-v=musteri] #M,main[data-v=garson] #G,main[data-v=mutfak] #K,main[data-v=hepsi]>section{display:block}
+main:not([data-v=hepsi]) #G,main:not([data-v=hepsi]) #K{max-width:760px;width:100%;margin:auto}
+@media(min-width:960px){main[data-v=hepsi]{grid-template-columns:366px minmax(0,1fr) minmax(0,1fr)}}
+.phone{width:100%;max-width:366px;margin:auto;background:#0c0d0f;border-radius:36px;padding:7px;box-shadow:0 1px 2px #0002,0 14px 34px #00000024}
+.scr{height:min(700px,84vh);border-radius:29px;background:var(--card);overflow-y:auto;scrollbar-width:none}
+.scr>div{min-height:100%;display:flex;flex-direction:column}
+.hd{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:18px 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}.hd h3{font-size:18px}.hd span{font-size:13px;color:var(--mut)}
+.bd{padding:16px;flex:1;display:grid;gap:14px;align-content:start}
+.ft{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px 16px;display:grid;gap:8px}
+.scan{flex:1;display:grid;align-content:center;gap:20px;padding:28px;text-align:center}.scan h3{font-size:24px}.scan p{color:var(--mut)}.scan svg{width:180px;margin:auto;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}.scan label{text-align:left;font-weight:500}.scan select{margin-top:6px}
+.cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.cats button{flex:none;padding:6px 12px}.cats [aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--prt)}
+.sec{font-size:13px;color:var(--mut);font-weight:500;padding-top:6px}
+.dish{display:grid;gap:3px;padding-bottom:14px;border-bottom:1px solid var(--line)}.dish h4{margin:0;font-size:16px;font-weight:600}.dish .row{margin-top:5px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px}.qty button{width:44px;padding:0;border:0;font-size:18px;background:none}.qty b{min-width:20px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:13px;color:var(--mut);margin-bottom:10px}.steps span{border-top:3px solid var(--line);padding-top:6px}.steps .on{border-color:var(--gt);color:var(--ink)}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px}.box ul{margin:0;padding:0;list-style:none}.tot{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cc{background:#1d2027;color:#fff;border-radius:12px;padding:16px 18px;display:grid;gap:22px}.cc .n{font-size:19px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}.cc small{color:#b9bec9}.tag{background:var(--wb);color:var(--wt);border-radius:6px;padding:2px 8px;font-weight:500;font-size:13px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;margin-top:6px;padding:2px;background:var(--soft)}.seg button{flex:1;padding:6px 2px;border:0;border-radius:6px;background:none}.seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px #0003}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;color:var(--mut)}.chk input{flex:none;width:18px;min-height:18px;accent-color:var(--acc)}
+.mid{text-align:center;justify-items:center;align-content:center}.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:s .9s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.ok{width:52px}
+</style>
+<main id="main"><section id="M"><div class="phone"><div class="scr" id="scr"><div id="cust"></div></div></div></section>
+
+<style>
+#G,#K{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+#G>h2,#K>h2{font-size:16px;margin-bottom:14px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.tb{border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:66px;color:var(--mut)}.tb b{display:block;font-size:15px}.tb small{display:block;line-height:1.3;font-variant-numeric:tabular-nums}
+.tb.d{background:var(--soft);color:var(--ink)}.tb.a{background:var(--wb);border-color:transparent;color:var(--wt)}.tb.a small{color:inherit}
+.li{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;display:grid;gap:10px}.li h3,.tk h3{font-size:15px}.li ul,.tk ul{margin:0;padding:0;list-style:none}.li p,#K>div>p{color:var(--mut)}
+.tk{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;display:grid;gap:10px}.tk li{font-size:17px;font-weight:500;padding:5px 0;border-bottom:1px solid var(--line)}.tk li:last-child{border:0}
+.st{border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;background:var(--wb);color:var(--wt)}.st.p{background:var(--gb);color:var(--gt)}.nt{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px}
+footer{max-width:1280px;margin:auto;padding:0 16px 34px;display:grid;gap:12px}footer label{max-width:320px;font-weight:500}footer input{margin-top:6px}
+</style>
+<section id="G"><h2>Garson</h2><div id="gar"></div></section>
+<section id="K"><h2>Mutfak</h2><div id="mut"></div></section></main>
+<footer><label for="rname">Restoranın adı<input id="rname" maxlength="26" autocomplete="off"></label>
+<small>Demo kart numaraları 0000 ile başlar, hiçbir bankaya ait değildir. Fiyatlar, içerikler ve alerjenler örnektir.</small></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),tl=n=>Math.round(n||0).toLocaleString('tr-TR')+' TL';
+const menu=[
+['mercimek','Başlangıç','Mercimek çorbası',160,'Kırmızı mercimek, soğan, tereyağı, un','Süt, gluten'],
+['ezme','Başlangıç','Acılı ezme',140,'Domates, biber, soğan, nar ekşisi',''],
+['kofte','Ana yemek','Izgara köfte',480,'Dana kıyma, ekmek içi, soğan, baharat','Gluten'],
+['adana','Ana yemek','Adana kebap',520,'Kuzu kıyma, kuyruk yağı, biber, lavaş','Gluten'],
+['tavuk','Ana yemek','Tavuk şiş',420,'Tavuk göğsü, yoğurt, biber, pilav','Süt'],
+['kunefe','Tatlı','Künefe',290,'Kadayıf, peynir, tereyağı, fıstık','Süt, gluten, fıstık'],
+['sutlac','Tatlı','Fırın sütlaç',180,'Süt, pirinç, şeker','Süt'],
+['ayran','İçecek','Ayran',70,'Yoğurt, su, tuz','Süt'],
+['cay','İçecek','Çay',35,'Siyah çay',''],
+['su','İçecek','Su',30,'Doğal kaynak suyu','']
+].map(([id,cat,name,price,ing,al])=>({id,cat,name,price,ing,al}));
+const by=Object.fromEntries(menu.map(m=>[m.id,m])),cats=['Hepsi',...new Set(menu.map(m=>m.cat))],T0=Date.now();
+const seed={s1:{id:'s1',k:'o',t:6,st:'mutfak',at:T0-24e4,i:{adana:2,ayran:2},note:'Biri acısız'},s2:{id:'s2',k:'o',t:2,st:'servis',at:T0-21e5,i:{kofte:1,mercimek:1,cay:2}},s3:{id:'s3',k:'c',t:2,why:'Hesap istiyor',at:T0-6e4}};
+let remote={},local={},db=null,q=Promise.resolve(),playing=0;
+const newCard=()=>{const d=n=>Array.from({length:n},()=>Math.floor(Math.random()*10)).join('');return{no:`0000 ${d(4)} ${d(4)} ${d(4)}`,ex:String(1+Math.floor(Math.random()*12)).padStart(2,'0')+'/'+(28+Math.floor(Math.random()*4)),cv:d(3)}};
+const fresh=()=>({step:'scan',t:4,cat:'Hepsi',cart:{},note:'',n:1,tip:0,bad:false,card:newCard(),code:'482913',last:null});
+let ui=fresh(),view=innerWidth>=960?'hepsi':'musteri';
+const all=()=>Object.values({...seed,...remote,...local}).filter(d=>d&&!d.closed).sort((a,b)=>a.at-b.at);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const push=d=>{q=q.then(async()=>{try{await db.doc('demo/'+d.id).set(d);remote[d.id]=d;if(local[d.id]===d)delete local[d.id]}catch{$('sync').textContent='Eşitleme şu an yok, bu ekranda çalışmaya devam ediyor.'}})};
+const save=d=>{local[d.id]=d;if(db)push(d);draw()};
+const sum=i=>Object.entries(i||{}).reduce((a,[k,n])=>a+(by[k]?.price||0)*(+n||0),0);
+const orders=t=>all().filter(d=>d.k==='o'&&d.t===t&&d.st!=='red');
+const bill=t=>{const tot=orders(t).filter(o=>o.st!=='bekliyor').reduce((a,o)=>a+sum(o.i),0),paid=all().filter(d=>d.k==='p'&&d.t===t).reduce((a,p)=>a+(+p.amt||0),0);return{tot,paid,left:Math.max(0,tot-paid)}};
+const lines=i=>Object.entries(i||{}).filter(([k])=>by[k]).map(([k,n])=>`<li>${+n} × ${by[k].name}</li>`).join('');
+const ago=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m?m+' dk önce':'şimdi'};
+const share=()=>{const l=bill(ui.t).left;return ui.n>1?Math.round(l/ui.n):l};
+const tipOf=()=>Math.round(share()*ui.tip/100);
+const rname=()=>$('rname').value.trim()||'Meydan Lokantası';
+const head=(t,b)=>`<div class="hd"><div><h3>${t}</h3><span>Masa ${ui.t}</span></div>${b||''}</div>`;
+const btn=(a,l,c='',v='',x='')=>`<button class="${c}" data-a="${a}" data-v="${v}" ${x}>${l}</button>`;
+const stand='<svg viewBox="0 0 88 88" aria-hidden="true">'+(()=>{let s='';for(let y=0;y<22;y++)for(let x=0;x<22;x++){const f=(x<8&&y<8)||(x>13&&y<8)||(x<8&&y>13);if(!f&&(x*7+y*5+x*y+(x^y))%5<2)s+=`<path d="M${x*4} ${y*4}h4v4h-4z"/>`}return s+[[0,0],[60,0],[0,60]].map(([x,y])=>`<path d="M${x} ${y}h28v28h-28zm4 4v20h20v-20zm4 4h12v12h-12z" fill-rule="evenodd"/>`).join('')})()+'</svg>';
+const S={
+scan:()=>`<div class="scan"><div><h3>${esc(rname())}</h3><p>Sipariş ve ödeme için kodu okutun</p></div>${stand}<label for="tsel">Masa<select id="tsel">${[1,2,3,4,5,6,7,8].map(n=>`<option ${n===ui.t?'selected':''}>${n}</option>`).join('')}</select></label>${btn('scan','QR kodu okut')}</div>`,
+menu:()=>{const c=sum(ui.cart),n=Object.values(ui.cart).reduce((a,b)=>a+b,0);return head(esc(rname()),btn('call','Garson çağır'))+`<div class="bd"><div class="cats">${cats.map(x=>btn('cat',x,'',x,`aria-pressed="${x===ui.cat}"`)).join('')}</div>${cats.slice(1).filter(c=>ui.cat==='Hepsi'||c===ui.cat).map(c=>`<div class="sec">${c}</div>`+menu.filter(m=>m.cat===c).map(m=>`<div class="dish"><h4>${m.name}</h4><small>${m.ing}</small>${m.al?`<small>Alerjen: ${m.al}</small>`:''}<div class="row"><b>${tl(m.price)}</b>${ui.cart[m.id]?qty(m.id):btn('add','Ekle','',m.id,`aria-label="${m.name} ekle"`)}</div></div>`).join('')).join('')}<small>QR kullanamayan misafirler için basılı menü ve içerik listesi kasada bulunur.</small></div>`+(n||orders(ui.t).length?`<div class="ft">${n?btn('go',`Sepet, ${n} ürün, ${tl(c)}`,'go w','cart'):''}${orders(ui.t).length?btn('go','Siparişim ve hesap','w','track'):''}</div>`:'')},
+cart:()=>head('Sepet',btn('go','Menü','','menu'))+`<div class="bd">${Object.keys(ui.cart).map(k=>`<div class="row"><div class="g"><b>${by[k].name}</b><br><small>${tl(by[k].price*ui.cart[k])}</small></div>${qty(k)}</div>`).join('')||'<p>Sepet boş.</p>'}<label for="note">Mutfağa not<input id="note" maxlength="80" placeholder="Örneğin: az tuzlu" value="${esc(ui.note)}"></label></div><div class="ft"><div class="row"><span>Toplam</span><span class="tot">${tl(sum(ui.cart))}</span></div>${btn('send','Siparişi gönder','go w','',sum(ui.cart)?'':'disabled')}</div>`,
+track:()=>{const o=orders(ui.t),b=bill(ui.t),L=['bekliyor','mutfak','hazir','servis'],N=['Onay','Mutfak','Hazır','Masada'];return head('Siparişim',btn('go','Menü','','menu'))+`<div class="bd">${o.map(x=>{const i=L.indexOf(x.st==='hazirlaniyor'?'mutfak':x.st);return`<div class="box"><div class="steps">${N.map((n,j)=>`<span class="${j<=i?'on':''}">${n}</span>`).join('')}</div><ul>${lines(x.i)}</ul></div>`}).join('')||'<p>Bu masada açık sipariş yok.</p>'}</div><div class="ft"><div class="row"><span>${b.paid?'Kalan hesap':'Hesap'}</span><span class="tot">${tl(b.left)}</span></div>${btn('go','Masadan öde','pay w','pay',b.left?'':'disabled')}${btn('ask','Kasada ödeyeceğim','w','',b.left?'':'disabled')}${b.left||!o.length?'':'<small>'+(b.tot?'Hesap ödendi.':'Garson onaylayınca ödeme açılır.')+'</small>'}</div>`},
+pay:()=>{const b=bill(ui.t),s=share(),t=tipOf();return head('Ödeme',btn('go','Geri','','track'))+`<div class="bd"><div class="cc"><div class="row"><small>Kart</small><span class="tag">Demo kart</span></div><div class="n">${ui.card.no}</div><div class="row"><small>Son kullanma ${ui.card.ex}</small><small>CVV ${ui.card.cv}</small></div></div>${btn('card','Başka demo kart üret','w')}
+<div><b>Hesabı böl</b><div class="seg">${[1,2,3,4].map(n=>btn('n',n===1?'Tamamı':n+' kişi','',n,`aria-pressed="${n===ui.n}"`)).join('')}</div></div><div><b>Bahşiş</b><div class="seg">${[0,5,10].map(n=>btn('tip',n?'%'+n:'Yok','',n,`aria-pressed="${n===ui.tip}"`)).join('')}</div></div>
+<label class="chk"><input type="checkbox" id="bad" ${ui.bad?'checked':''}>Kart reddedilsin (hata ekranını göster)</label></div><div class="ft"><div class="row"><small>Kalan hesap ${tl(b.left)}</small><span class="tot">${tl(s+t)}</span></div>${btn('bank',tl(s+t)+' öde','pay w','',s?'':'disabled')}</div>`},
+bank:()=>head('Banka onayı')+`<div class="bd mid"><span class="tag">Demo ekranı</span><p>Gerçek sistemde burada müşterinin bankasının onay sayfası açılır.</p><div class="tot">${tl(share()+tipOf())}</div><div class="box">SMS kodu <b>${ui.code}</b><br><small>Demo için hazır dolduruldu</small></div></div><div class="ft">${btn('confirm','Onayla','go w')}${btn('go','Vazgeç','w','pay')}</div>`,
+wait:()=>head('Ödeme')+'<div class="bd mid"><div class="spin"></div><h3>Karttan çekiliyor</h3><small>Demo işlemi, para hareketi yok</small></div>',
+bad:()=>head('Ödeme')+`<div class="bd mid"><svg class="ok" viewBox="0 0 90 90"><circle cx="45" cy="45" r="43" fill="#9b2335"/><path d="M30 30l30 30m0-30L30 60" stroke="#fff" stroke-width="6"/></svg><h3>Kart reddedildi</h3><p>Hesaptan para çekilmedi. Başka bir kart dene ya da kasada öde.</p></div><div class="ft">${btn('retry','Başka kartla dene','pay w')}${btn('ask','Kasada ödeyeceğim','w')}</div>`,
+done:()=>{const l=ui.last||{},b=bill(ui.t);return head('Ödeme')+`<div class="bd mid"><svg class="ok" viewBox="0 0 90 90"><circle cx="45" cy="45" r="43" fill="#1c6b45"/><path d="M25 46l14 14 27-29" stroke="#fff" stroke-width="6" fill="none"/></svg><h3>Ödeme alındı</h3><div class="tot">${tl((l.amt||0)+(l.tip||0))}</div><p>Demo kart, son dört hane ${esc(l.l4)}</p><small>Demo işlemidir, mali değeri yoktur. Fişi garson yazarkasadan getirir.</small></div><div class="ft">${b.left?`<div class="row"><span>Masada kalan</span><b>${tl(b.left)}</b></div>`+btn('next','Sıradaki kişi ödesin','pay w'):''}${btn('leave','Bitir','w')}</div>`}
+};
+const qty=k=>`<div class="qty">${btn('sub','−','',k,`aria-label="${by[k].name} azalt"`)}<b>${ui.cart[k]}</b>${btn('add','+','',k,`aria-label="${by[k].name} artır"`)}</div>`;
+let shown='';
+const draw=()=>{
+ const f=document.activeElement?.id,p=f==='note'?$('note').selectionStart:0;
+ $('cust').innerHTML=S[ui.step]();if(shown!==ui.step){$('scr').scrollTop=0;shown=ui.step}
+ if(f==='note'&&$('note')){$('note').focus();$('note').setSelectionRange(p,p)}
+ const A=all(),w=A.filter(d=>d.k==='o'&&d.st==='bekliyor'),r=A.filter(d=>d.k==='o'&&d.st==='hazir'),c=A.filter(d=>d.k==='c'&&!d.ok),y=A.filter(d=>d.k==='p'&&!d.fis),k=A.filter(d=>d.k==='o'&&(d.st==='mutfak'||d.st==='hazirlaniyor'));
+ $('bg').textContent=w.length+r.length+c.length+y.length||'';$('bm').textContent=k.length||'';
+ const card=(d,t,body,b)=>`<div class="li hot"><div class="row"><h3>Masa ${+d.t}: ${t}</h3><small>${ago(d.at)}</small></div>${body}${b}</div>`;
+ const paid=[1,2,3,4,5,6,7,8].filter(t=>{const b=bill(t);return b.tot&&!b.left&&!orders(t).some(o=>o.st!=='servis')&&!y.some(p=>p.t===t)});
+ $('gar').innerHTML='<div class="tabs">'+[1,2,3,4,5,6,7,8].map(t=>{const b=bill(t),n=[...w,...r,...c,...y].some(d=>d.t===t);return`<div class="tb ${n?'a':orders(t).length?'d':''}"><b>${t}</b><small>${orders(t).length?(b.left?tl(b.left):b.tot?'Ödendi':'Onay bekliyor'):'Boş'}</small></div>`}).join('')+'</div>'+
+ w.map(d=>card(d,'yeni sipariş',`<ul>${lines(d.i)}</ul>${d.note?`<small>Not: ${esc(d.note)}</small>`:''}`,`<div class="row">${btn('st','Onayla, mutfağa gönder','go g',d.id+'|mutfak')}${btn('st','Reddet','',d.id+'|red')}</div>`)).join('')+
+ r.map(d=>card(d,'yemek hazır',`<ul>${lines(d.i)}</ul>`,btn('st','Servis ettim','go',d.id+'|servis'))).join('')+
+ c.map(d=>card(d,esc(d.why),'',btn('okc','İlgilendim','',d.id))).join('')+
+ y.map(d=>card(d,tl((+d.amt||0)+(+d.tip||0))+' ödendi',`<small>Demo kart ${esc(d.l4)}${d.tip?', bahşiş '+tl(d.tip):''}</small>`,btn('fis','Yazarkasadan fişi kestim','go',d.id))).join('')+
+ paid.map(t=>`<div class="li"><div class="row"><h3>Masa ${t}: hesap kapandı</h3>${btn('close','Masayı boşalt','',t)}</div></div>`).join('')+
+ (w.length+r.length+c.length+y.length+paid.length?'':'<div class="li"><p>Bekleyen iş yok. Müşteri sipariş verince burada görünür.</p></div>');
+ $('mut').innerHTML=k.map(d=>`<div class="tk"><div class="row"><h3>Masa ${+d.t}</h3><small class="g">${ago(d.at)}</small><span class="st ${d.st==='hazirlaniyor'?'p':''}">${d.st==='hazirlaniyor'?'Hazırlanıyor':'Yeni'}</span></div><ul>${lines(d.i)}</ul>${d.note?`<div class="nt">Not: ${esc(d.note)}</div>`:''}${d.st==='mutfak'?btn('st','Hazırlamaya başla','w',d.id+'|hazirlaniyor'):btn('st','Hazır, garsona haber ver','w go',d.id+'|hazir')}</div>`).join('')||'<p>Mutfakta bekleyen sipariş yok.</p>';
+ $('main').dataset.v=view;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+};
+const get=id=>({...seed,...remote,...local})[id];
+const A={
+scan(){ui.step=orders(ui.t).length?'track':'menu'},cat(v){ui.cat=v},add(v){ui.cart[v]=(ui.cart[v]||0)+1},sub(v){if(!--ui.cart[v])delete ui.cart[v]},go(v){ui.step=v},
+call(){save({id:uid(),k:'c',t:ui.t,why:'Garson çağırıyor',at:Date.now()});say('Garsona haber verildi.')},
+ask(){save({id:uid(),k:'c',t:ui.t,why:'Kasada ödeyecek',at:Date.now()});ui.step='track';say('Garson hesabı hazırlıyor.')},
+send(){save({id:uid(),k:'o',t:ui.t,st:'bekliyor',at:Date.now(),i:{...ui.cart},note:ui.note.trim()});ui.cart={};ui.note='';ui.step='track'},
+card(){ui.card=newCard()},n(v){ui.n=+v},tip(v){ui.tip=+v},
+bank(){ui.code=String(1e5+Math.floor(Math.random()*9e5));ui.step='bank'},
+confirm(){ui.step='wait';const u=ui;setTimeout(()=>{if(ui!==u||ui.step!=='wait')return;if(ui.bad)ui.step='bad';else{const d={id:uid(),k:'p',t:ui.t,amt:share(),tip:tipOf(),l4:ui.card.no.slice(-4),at:Date.now()};ui.last=d;ui.n=Math.max(1,ui.n-1);ui.step='done';save(d)}draw()},1700)},
+retry(){ui.bad=false;ui.card=newCard();ui.step='pay'},next(){ui.card=newCard();ui.tip=0;ui.step='pay'},leave(){const t=ui.t;ui=fresh();ui.t=t},
+st(v){const[i,s]=v.split('|'),d=get(i);if(d)save({...d,st:s})},okc(v){save({...get(v),ok:true})},fis(v){save({...get(v),fis:true})},
+close(v){all().filter(d=>d.t===+v).forEach(d=>save({...d,closed:true}))}
+};
+const idle=$('cap').textContent;let sayT;const say=m=>{$('cap').textContent=m||idle;$('cap').classList.toggle('on',!!m);clearTimeout(sayT);if(!playing&&m)(sayT=setTimeout(()=>say(''),3000))};
+const act=(a,v)=>{A[a]?.(v);draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.view){view=b.dataset.view;draw()}else if(b.dataset.a)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='note')ui.note=e.target.value;if(i==='rname'){try{localStorage.r360=e.target.value}catch{}draw()}});
+document.addEventListener('change',e=>{if(e.target.id==='tsel')ui.t=+e.target.value;if(e.target.id==='bad')ui.bad=e.target.checked});
+const wipe=()=>{const ids=Object.keys(remote);local={};remote={};ui=fresh();if(db)ids.forEach(id=>{q=q.then(()=>db.doc('demo/'+id).delete()).catch(()=>{})});draw()};
+const stop=()=>{playing=0;$('play').textContent='Demoyu oynat';say('')};
+$('reset').onclick=()=>{stop();wipe()};
+$('play').onclick=async()=>{
+ if(playing)return stop();
+ wipe();const me=playing=Date.now(),wide=view==='hepsi';$('play').textContent='Durdur';let oid;
+ const last=()=>all().filter(d=>d.k==='o'&&d.t===4).pop();
+ const go=[['musteri','Müşteri masadaki QR kodu okutuyor',()=>{}],['musteri','Menü telefonda açılıyor, uygulama indirmek yok',()=>act('scan')],['musteri','Ürünleri seçiyor',()=>{act('add','kofte');act('add','mercimek');act('add','ayran')}],['musteri','Sepetini kontrol ediyor',()=>act('go','cart')],['musteri','Siparişi gönderiyor',()=>{act('send');oid=last().id}],['garson','Sipariş anında garsona düşüyor',()=>{}],['garson','Garson onaylıyor',()=>act('st',oid+'|mutfak')],['mutfak','Mutfak siparişi görüyor ve başlıyor',()=>act('st',oid+'|hazirlaniyor')],['mutfak','Yemek hazır',()=>act('st',oid+'|hazir')],['garson','Garson servis ediyor',()=>act('st',oid+'|servis')],['musteri','Müşteri hesabı telefonda görüyor',()=>act('go','track')],['musteri','Demo kartla ödeme ekranı',()=>act('go','pay')],['musteri','Banka onayı',()=>act('bank')],['musteri','Karttan çekim yapılıyor (temsili)',()=>act('confirm')],['musteri','Ödeme tamam',()=>{}],['garson','Ödeme garsona düştü, fişi kesiyor',()=>{}],['garson','Masa kapanmaya hazır',()=>{const p=all().find(d=>d.k==='p'&&d.t===4);if(p)act('fis',p.id)}]];
+ for(const[v,m,f]of go){if(playing!==me)return;if(!wide)view=v;say(m);f();draw();await new Promise(r=>setTimeout(r,2500))}
+ if(playing===me)stop();
+};
+try{$('rname').value=localStorage.r360||'Meydan Lokantası'}catch{$('rname').value='Meydan Lokantası'}
+const boot=d=>{if(d?.ui){ui={...fresh(),...d.ui};if(ui.step==='wait')ui.step='pay';view=d.view||view;local=d.local||{}}draw()};
+window.claude?.hot?.snapshot?.(()=>({ui,view,local}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+setInterval(()=>{if(document.activeElement?.tagName!=='SELECT')draw()},3e4);
+(async()=>{try{const x=await window.claude?.use?.('db');if(!x)return;db=x;db.collection('demo').onSnapshot(s=>{remote={};s.docs.forEach(d=>{const v=d.data();if(v&&v.id)remote[v.id]=v});$('sync').textContent='Cihazlar arası canlı. Örnek menü, gerçek ödeme alınmaz.';if(document.activeElement?.tagName!=='SELECT')draw()},()=>{});Object.values(local).forEach(push)}catch{}})();
+}
+</script></body></html>
